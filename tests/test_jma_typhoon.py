@@ -36,6 +36,43 @@ class TyphoonTests(unittest.TestCase):
         self.assertEqual((level, publisher), (3, 'JMATyphoon'))
         return data
 
+    def test_feed_processes_all_typhoons_oldest_first_with_stable_hashes(self):
+        old_url = 'https://example.test/old_VPTW60.xml'
+        other_url = 'https://example.test/other_VPTW61.xml'
+        new_url = 'https://example.test/new_VPTW60.xml'
+        warning_url = 'https://example.test/warning_VPWW55.xml'
+        old = (old_url, '2017-09-13T12:45:00Z')
+        other = (other_url, '2017-09-14T00:00:00Z')
+        new = (new_url, '2017-09-16T08:50:00Z')
+        normal = (FIXTURES / NORMAL).read_bytes()
+        files = {
+            old_url: normal,
+            other_url: normal.replace(b'<Number>1718</Number>', b'<Number>1719</Number>'),
+            new_url: (FIXTURES / ASYMMETRIC).read_bytes(),
+        }
+        orders = [(new, other, old), (old, other, new), (other, new, old)]
+        for entries in orders:
+            with self.subTest(feed_order=[entry[0] for entry in entries]):
+                jma._cache.clear()
+                files[jma.FEED_URL] = feed(list(entries) + [
+                    (warning_url, '2017-09-16T09:00:00Z'),
+                ])
+                with patch.object(Spider, 'fetch', side_effect=files.__getitem__) as fetch, \
+                        patch('core.database.shiny.add') as submit, \
+                        patch('core.database.Logger'):
+                    self.spider.main()
+                    self.spider.main()
+                calls = submit.call_args_list
+                expected_links = [old_url, other_url, new_url]
+                self.assertEqual([call.args[2]['link'] for call in calls], expected_links * 2)
+                numbers = [call.args[2]['typhoon_data']['current']['number'] for call in calls]
+                self.assertEqual(numbers, ['1718', '1719', '1718'] * 2)
+                hashes = [call.kwargs['hash'] for call in calls]
+                self.assertEqual(hashes[:3], hashes[3:])
+                self.assertEqual(len(set(hashes[:3])), 3)
+                self.assertEqual([call.args[0] for call in fetch.call_args_list],
+                                 [jma.FEED_URL] + expected_links)
+
     def test_official_asymmetric_wind_areas_survive_submission(self):
         data = self.submit_sample(ASYMMETRIC)['typhoon_data']
         self.assertEqual(len(data['estimations']), 1)

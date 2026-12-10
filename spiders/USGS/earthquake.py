@@ -17,14 +17,15 @@ class USGSEarthquakeSpider(spider.Spider):
 
         if latest:
             latest = latest[0]
-            level = int(
-                re.search('M (\d)\.\d', latest.title.get_text()).group(1))
+            content = latest.title.get_text()
+            match = re.search(r'M (\d+)(?:\.\d+)?', content)
+            magnitude = int(match.group(1)) if match else 1
+            level = max(1, magnitude - 3)
             link = latest.link.get('href')
             title = "USGS地震速报"
-            content = latest.title.get_text()
             location = latest.find('georss:point').get_text()
             depth = latest.find('georss:elev').get_text()
-            self.record(level - 3, {
+            self.record(level, {
                 "title": title,
                 "link": link,
                 "content": content,
