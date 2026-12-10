@@ -52,9 +52,11 @@ def create_event(level, data, name, hash):
         Logger.info(
             '[ Spider = ' + name + ' ] 数据已经提交 [ Hash = ' + hash + ' ]')
     except Shiny.ShinyError as e:
-        Logger.error('无法向Shiny提交数据:' + str(e))
+        Logger.error(
+            '[ Spider = ' + str(name) + ' ] 无法向Shiny提交数据 [ Level = ' + str(level) + ' ]: ' + str(e))
     except Exception as e:
-        Logger.error('无法记录数据' + str(e))
+        Logger.error(
+            '[ Spider = ' + str(name) + ' ] 无法记录数据 [ Level = ' + str(level) + ' ]: ' + str(e))
 
 
 def create_event_many(events):
