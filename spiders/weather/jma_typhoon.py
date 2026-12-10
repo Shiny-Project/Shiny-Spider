@@ -216,8 +216,8 @@ class JMATyphoonSpider(spider.Spider):
 
         for entry in entries:
             if 'VPTW60' in entry.id.get_text() or 'VPTW61' in entry.id.get_text() or 'VPTW62' in entry.id.get_text() or 'VPTW63' in entry.id.get_text() or 'VPTW64' in entry.id.get_text() or 'VPTW65' in entry.id.get_text():
-                typhoon_entry_links.append(entry.link.attrs['href'])
-        for link in typhoon_entry_links:
+                typhoon_entry_links.append((entry.updated.get_text(), entry.link.attrs['href']))
+        for _, link in sorted(typhoon_entry_links):
             result = {}
             result['estimations'] = []
             typhoon_data = BeautifulSoup(fetch_xml(
@@ -239,7 +239,6 @@ class JMATyphoonSpider(spider.Spider):
                 "cover": "",
                 "typhoon_data": result,
             })
-            break  # use first one
 
 
 if __name__ == '__main__':
